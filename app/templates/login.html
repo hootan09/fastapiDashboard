@@ -4,8 +4,7 @@
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Sign In | Admin Dashboard</title>
 
@@ -42,17 +41,19 @@
 
             {% if error %}
 
-                <div class="bg-red-50 border border-red-200
+            <div class="bg-red-50 border border-red-200
                             text-red-600 px-4 py-3 rounded-lg mb-5">
 
-                    {{ error }}
+                {{ error }}
 
-                </div>
+            </div>
 
             {% endif %}
 
 
             <form action="/login" method="POST">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
                 <div class="mb-5">
 
@@ -63,17 +64,11 @@
 
                     </label>
 
-                    <input
-                        type="text"
-                        name="username"
-                        required
-                        autocomplete="username"
-                        placeholder="Enter your username"
-                        class="w-full border border-gray-300
+                    <input type="text" name="username" required autocomplete="username"
+                        placeholder="Enter your username" class="w-full border border-gray-300
                                rounded-lg px-4 py-3
                                focus:outline-none
-                               focus:ring-2 focus:ring-indigo-500"
-                    >
+                               focus:ring-2 focus:ring-indigo-500">
 
                 </div>
 
@@ -87,24 +82,16 @@
 
                     </label>
 
-                    <input
-                        type="password"
-                        name="password"
-                        required
-                        autocomplete="current-password"
-                        placeholder="Enter your password"
-                        class="w-full border border-gray-300
+                    <input type="password" name="password" required autocomplete="current-password"
+                        placeholder="Enter your password" class="w-full border border-gray-300
                                rounded-lg px-4 py-3
                                focus:outline-none
-                               focus:ring-2 focus:ring-indigo-500"
-                    >
+                               focus:ring-2 focus:ring-indigo-500">
 
                 </div>
 
 
-                <button
-                    type="submit"
-                    class="w-full bg-indigo-600
+                <button type="submit" class="w-full bg-indigo-600
                            hover:bg-indigo-700
                            text-white font-semibold
                            py-3 rounded-lg
@@ -125,4 +112,5 @@
     </div>
 
 </body>
+
 </html>

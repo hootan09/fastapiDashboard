@@ -12,6 +12,7 @@ def create_user(
     password: str,
     is_active: bool = True,
 ) -> User:
+
     user = User(
         username=username,
         email=email,
@@ -19,11 +20,16 @@ def create_user(
         is_active=is_active,
     )
 
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
 
-    return user
+        return user
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 def get_user_by_username(

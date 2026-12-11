@@ -4,36 +4,33 @@
 <head>
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>
         {% block title %}
-            Admin Dashboard
+        Admin Dashboard
         {% endblock %}
     </title>
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', path='/css/style.css') }}"
-    >
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
 
     {% block head %}{% endblock %}
 </head>
 
 <body class="bg-gray-100 min-h-screen">
 
+    {% if user %}
     {% include "partials/sidebar.html" %}
+    {% endif %}
 
-    <div class="min-h-screen md:ml-64 flex flex-col">
+    <div class="min-h-screen {% if user %}md:ml-64{% endif %} flex flex-col">
 
+        {% if user %}
         {% include "partials/mobile_nav.html" %}
-
         {% include "partials/header.html" %}
+        {% endif %}
 
         <main class="flex-1 p-4 md:p-8">
 
@@ -44,11 +41,9 @@
         </main>
 
         <footer class="bg-white border-t border-gray-200 px-4 md:px-8 py-4">
-
             <p class="text-sm text-gray-500 text-center">
                 Admin Dashboard &copy; 2026
             </p>
-
         </footer>
 
     </div>

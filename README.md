@@ -3,6 +3,7 @@
 #### Run:
 
 ```sh
+uv sync
 uv run fastapi dev app/main.py
 ```
 

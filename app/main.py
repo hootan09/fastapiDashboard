@@ -15,6 +15,12 @@ from app.security.auth import require_user
 
 from app.routes import auth, dashboard, users
 
+from fastapi import Request, HTTPException
+from fastapi.responses import HTMLResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from fastapi.responses import HTMLResponse, RedirectResponse
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -29,6 +35,74 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: StarletteHTTPException,
+):
+    # Preserve redirects from authentication dependencies.
+    if exc.status_code in (301, 302, 303, 307, 308):
+        location = (exc.headers or {}).get("Location", "/")
+
+        return RedirectResponse(
+            url=location,
+            status_code=exc.status_code,
+        )
+
+    if exc.status_code == 403:
+        template_name = "errors/403.html"
+
+    elif exc.status_code == 404:
+        template_name = "errors/404.html"
+
+    else:
+        return HTMLResponse(
+            content="An error occurred.",
+            status_code=exc.status_code,
+        )
+
+    context = {
+        "user": None,
+        "page_title": "Error",
+        "active_page": "",
+        "error": None,
+        "success": None,
+        "csrf_token": "",
+    }
+
+    return templates.TemplateResponse(
+        request=request,
+        name=template_name,
+        context=context,
+        status_code=exc.status_code,
+    )
+
+@app.exception_handler(Exception)
+async def server_error_handler(
+    request: Request,
+    exc: Exception,
+):
+    # Log the exception on the server.
+    import logging
+
+    logging.exception("Unexpected application error", exc_info=exc)
+
+    context = {
+        "user": None,
+        "page_title": "Server Error",
+        "active_page": "",
+        "error": None,
+        "success": None,
+        "csrf_token": "",
+    }
+
+    return templates.TemplateResponse(
+        request=request,
+        name="errors/500.html",
+        context=context,
+        status_code=500,
+    )
 
 app.add_middleware(
     SessionMiddleware,

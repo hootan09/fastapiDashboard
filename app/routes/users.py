@@ -18,6 +18,12 @@ from app.services.user_service import (
     email_exists,
 )
 
+from app.templates.context import template_context
+from app.security.csrf import validate_csrf_token
+
+from pydantic import ValidationError
+
+from app.schemas.user import UserCreateSchema
 
 router = APIRouter()
 
@@ -59,21 +65,22 @@ def users_list(
     if request.query_params.get("created") == "1":
         success = "User created successfully."
 
+
     return templates.TemplateResponse(
         request=request,
         name="users/list.html",
         context={
-            "user": current_user,
-            "users": users,
-            "search": search,
-            "page": page,
-            "page_size": page_size,
-            "total": total,
-            "total_pages": total_pages,
-            "page_title": "Users",
-            "active_page": "users",
-            "error": None,
-            "success": success,
+        "user": current_user,
+        "users": users,
+        "search": search,
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "total_pages": total_pages,
+        "page_title": "Users",
+        "active_page": "users",
+        "error": None,
+        "success": success,
         },
     )
 
@@ -91,6 +98,7 @@ def create_user_page(
 @router.post("/users/create")
 def create_user_action(
     request: Request,
+    csrf_token: str = Form(...),
     username: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
@@ -99,6 +107,7 @@ def create_user_action(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
+    validate_csrf_token(request, csrf_token)
     username = username.strip()
     email = email.strip().lower()
 
@@ -108,48 +117,43 @@ def create_user_action(
         "is_active": is_active,
     }
 
-    # Username validation
-    if len(username) < 3 or len(username) > 50:
+    form_data = {
+        "username": username,
+        "email": email,
+        "is_active": is_active,
+    }
+
+    try:
+        validated = UserCreateSchema(
+            username=username,
+            email=email,
+            password=password,
+            confirm_password=confirm_password,
+            is_active=is_active,
+        )
+
+        validated.validate_password_confirmation()
+
+    except ValidationError as exc:
+        error = exc.errors()[0]["msg"]
+
         return render_create_user(
             request,
             current_user,
-            "Username must be between 3 and 50 characters.",
+            error,
             form_data,
         )
 
-    if not username.replace("_", "").replace("-", "").isalnum():
+    except ValueError as exc:
         return render_create_user(
             request,
             current_user,
-            "Username can contain only letters, numbers, underscores, and hyphens.",
+            str(exc),
             form_data,
         )
-
-    # Email validation
-    if len(email) > 255 or "@" not in email:
-        return render_create_user(
-            request,
-            current_user,
-            "Please enter a valid email address.",
-            form_data,
-        )
-
-    # Password validation
-    if len(password) < 5:
-        return render_create_user(
-            request,
-            current_user,
-            "Password must contain at least 5 characters.",
-            form_data,
-        )
-
-    if len(password) > 1024:
-        return render_create_user(
-            request,
-            current_user,
-            "Password is too long.",
-            form_data,
-        )
+    username = validated.username
+    email = str(validated.email)
+    is_active = validated.is_active
 
     if password != confirm_password:
         return render_create_user(
@@ -236,15 +240,19 @@ def render_create_user(
     error: str | None = None,
     form_data: dict | None = None,
 ):
+    context = {
+        "user": current_user,
+        "page_title": "Create User",
+        "active_page": "create_user",
+        "error": error,
+        "success": None,
+        "form_data": form_data or {},
+    }
+
+    context.update(template_context(request))
+
     return templates.TemplateResponse(
         request=request,
         name="users/create.html",
-        context={
-            "user": current_user,
-            "page_title": "Create User",
-            "active_page": "create_user",
-            "error": error,
-            "success": None,
-            "form_data": form_data or {},
-        },
+        context=context,
     )

@@ -7,6 +7,7 @@ from app.models.user import User
 from app.security.auth import require_user
 from app.services.user_service import get_user_statistics
 
+from app.templates.context import template_context
 
 router = APIRouter()
 
@@ -21,15 +22,19 @@ def dashboard(
 ):
     stats = get_user_statistics(db)
 
+    context = {
+    "user": user,
+    "page_title": "Dashboard",
+    "active_page": "dashboard",
+    "stats": stats,
+    "error": None,
+    "success": None,
+}
+
+    context.update(template_context(request))
+
     return templates.TemplateResponse(
         request=request,
         name="dashboard/index.html",
-        context={
-            "user": user,
-            "page_title": "Dashboard",
-            "active_page": "dashboard",
-            "stats": stats,
-            "error": None,
-            "success": None,
-        },
+        context=context,
     )
