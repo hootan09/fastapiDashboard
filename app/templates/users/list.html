@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Users | Admin Panel
+{% endblock %}
+
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Page heading -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800">
+                Users
+            </h2>
+
+            <p class="text-gray-500 mt-1">
+                Manage and view registered users.
+            </p>
+        </div>
+
+        <a
+            href="/users/create"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+        >
+            <span>＋</span>
+            Create User
+        </a>
+
+    </div>
+
+
+    <!-- Search and information -->
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+            <form
+                action="/users"
+                method="GET"
+                class="flex flex-col sm:flex-row gap-2 flex-1"
+            >
+
+                <input
+                    type="search"
+                    name="search"
+                    value="{{ search }}"
+                    placeholder="Search username or email..."
+                    class="w-full sm:max-w-md px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+
+                <button
+                    type="submit"
+                    class="px-5 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition"
+                >
+                    Search
+                </button>
+
+                {% if search %}
+                    <a
+                        href="/users"
+                        class="px-5 py-3 text-center bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                    >
+                        Clear
+                    </a>
+                {% endif %}
+
+            </form>
+
+            <div class="text-sm text-gray-500">
+                {{ total }} user(s) found
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Users table -->
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+
+        {% if users %}
+
+            <div class="overflow-x-auto">
+
+                <table class="w-full text-sm text-left">
+
+                    <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold">
+                                User
+                            </th>
+
+                            <th class="px-6 py-4 font-semibold">
+                                Email
+                            </th>
+
+                            <th class="px-6 py-4 font-semibold">
+                                Status
+                            </th>
+
+                            <th class="px-6 py-4 font-semibold">
+                                Created
+                            </th>
+
+                            <th class="px-6 py-4 font-semibold text-right">
+                                Actions
+                            </th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody class="divide-y divide-gray-100">
+
+                        {% for item in users %}
+
+                            <tr class="hover:bg-gray-50 transition">
+
+                                <!-- User -->
+                                <td class="px-6 py-4">
+
+                                    <div class="flex items-center gap-3">
+
+                                        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                                            {{ item.username[0] | upper }}
+                                        </div>
+
+                                        <div>
+                                            <p class="font-semibold text-gray-800">
+                                                {{ item.username }}
+                                            </p>
+
+                                            <p class="text-xs text-gray-500">
+                                                ID: {{ item.id }}
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- Email -->
+                                <td class="px-6 py-4 text-gray-600">
+                                    {{ item.email }}
+                                </td>
+
+
+                                <!-- Status -->
+                                <td class="px-6 py-4">
+
+                                    {% if item.is_active %}
+
+                                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold">
+                                            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                            Active
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-semibold">
+                                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                            Inactive
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- Created -->
+                                <td class="px-6 py-4 text-gray-500 whitespace-nowrap">
+
+                                    {% if item.created_at %}
+                                        {{ item.created_at.strftime("%Y-%m-%d") }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- Actions -->
+                                <td class="px-6 py-4 text-right">
+
+                                    <a
+                                        href="/users/{{ item.id }}"
+                                        class="text-indigo-600 font-medium hover:text-indigo-800"
+                                    >
+                                        View Details
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- Pagination -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-gray-100">
+
+                <p class="text-sm text-gray-500">
+
+                    Showing
+                    {{ (page - 1) * page_size + 1 }}
+                    to
+                    {{ (page - 1) * page_size + users|length }}
+                    of
+                    {{ total }}
+                    users
+
+                </p>
+
+
+                <div class="flex items-center gap-2">
+
+                    {% if page > 1 %}
+
+                        <a
+                            href="/users?page={{ page - 1 }}&search={{ search | urlencode }}"
+                            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                        >
+                            Previous
+                        </a>
+
+                    {% else %}
+
+                        <span class="px-4 py-2 border border-gray-200 rounded-lg text-gray-300 cursor-not-allowed">
+                            Previous
+                        </span>
+
+                    {% endif %}
+
+
+                    <span class="px-4 py-2 text-sm text-gray-600">
+                        Page {{ page }} of {{ total_pages }}
+                    </span>
+
+
+                    {% if page < total_pages %}
+
+                        <a
+                            href="/users?page={{ page + 1 }}&search={{ search | urlencode }}"
+                            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                        >
+                            Next
+                        </a>
+
+                    {% else %}
+
+                        <span class="px-4 py-2 border border-gray-200 rounded-lg text-gray-300 cursor-not-allowed">
+                            Next
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <!-- Empty state -->
+            <div class="text-center py-16 px-6">
+
+                <div class="w-16 h-16 mx-auto bg-gray-100 rounded-full flex items-center justify-center text-3xl text-gray-400">
+                    ♙
+                </div>
+
+                <h3 class="text-lg font-semibold text-gray-800 mt-4">
+                    No users found
+                </h3>
+
+                <p class="text-gray-500 mt-2">
+                    {% if search %}
+                        Try another username or email address.
+                    {% else %}
+                        There are no users in your database yet.
+                    {% endif %}
+                </p>
+
+                {% if search %}
+
+                    <a
+                        href="/users"
+                        class="inline-block mt-5 text-indigo-600 hover:text-indigo-800 font-medium"
+                    >
+                        Clear search
+                    </a>
+
+                {% else %}
+
+                    <a
+                        href="/users/create"
+                        class="inline-block mt-5 px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                    >
+                        Create First User
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

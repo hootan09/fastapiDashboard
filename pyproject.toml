@@ -1,0 +1,18 @@
+[project]
+name = "fastapi-dashboard"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.34",
+]
+[project.scripts]
+dev = "uv run fastapi dev app/main.py"
+dependencies = [
+    "fastapi[standard]>=0.167.0",
+    "itsdangerous>=2.2.0",
+    "pwdlib[argon2]>=0.4.2",
+    "sqlalchemy>=2.1.10",
+]
