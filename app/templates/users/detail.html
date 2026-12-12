@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-    User Details | Admin Panel
+User Details | Admin Panel
 {% endblock %}
 
 
@@ -11,10 +11,7 @@
 
     <!-- Breadcrumb -->
     <div>
-        <a
-            href="/users"
-            class="text-sm text-indigo-600 hover:text-indigo-800"
-        >
+        <a href="/users" class="text-sm text-indigo-600 hover:text-indigo-800">
             ← Back to Users
         </a>
     </div>
@@ -27,7 +24,8 @@
 
             <div class="flex items-center gap-4">
 
-                <div class="w-16 h-16 rounded-full bg-indigo-500 text-white flex items-center justify-center text-2xl font-bold">
+                <div
+                    class="w-16 h-16 rounded-full bg-indigo-500 text-white flex items-center justify-center text-2xl font-bold">
                     {{ selected_user.username[0] | upper }}
                 </div>
 
@@ -75,18 +73,29 @@
                     </p>
                 </div>
 
+                <div>
+                    <p class="text-sm text-gray-500">
+                        Role
+                    </p>
+
+                    <p class="font-medium text-gray-800 mt-1">
+                        {{ selected_user.role }}
+                    </p>
+                </div>
+
 
                 <div>
                     <p class="text-sm text-gray-500">
                         Account Status
                     </p>
 
-                    <p class="font-medium mt-1 {% if selected_user.is_active %}text-green-600{% else %}text-red-600{% endif %}">
+                    <p
+                        class="font-medium mt-1 {% if selected_user.is_active %}text-green-600{% else %}text-red-600{% endif %}">
 
                         {% if selected_user.is_active %}
-                            Active
+                        Active
                         {% else %}
-                            Inactive
+                        Inactive
                         {% endif %}
 
                     </p>

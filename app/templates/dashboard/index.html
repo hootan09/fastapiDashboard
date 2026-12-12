@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-    Dashboard | Admin Panel
+Dashboard | Admin Panel
 {% endblock %}
 
 
@@ -39,7 +39,8 @@
                     </h3>
                 </div>
 
-                <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-2xl">
+                <div
+                    class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-2xl">
                     ♙
                 </div>
 
@@ -123,18 +124,14 @@
 
         <div class="flex flex-wrap gap-3">
 
-            <a
-                href="/users"
-                class="inline-flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
-            >
+            <a href="/users"
+                class="inline-flex items-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
                 <span>♙</span>
                 Manage Users
             </a>
 
-            <a
-                href="/users/create"
-                class="inline-flex items-center gap-2 px-5 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
-            >
+            <a href="/users/create"
+                class="inline-flex items-center gap-2 px-5 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
                 <span>＋</span>
                 Create New User
             </a>
@@ -175,14 +172,24 @@
 
             <div>
                 <p class="text-sm text-gray-500">
+                    Role
+                </p>
+
+                <p class="font-medium text-gray-800 mt-1">
+                    {{ user.role }}
+                </p>
+            </div>
+
+            <div>
+                <p class="text-sm text-gray-500">
                     Account Status
                 </p>
 
                 <p class="font-medium mt-1 {% if user.is_active %}text-green-600{% else %}text-red-600{% endif %}">
                     {% if user.is_active %}
-                        Active
+                    Active
                     {% else %}
-                        Inactive
+                    Inactive
                     {% endif %}
                 </p>
             </div>
