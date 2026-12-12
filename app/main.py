@@ -21,13 +21,16 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from app.logging_config import configure_logging
+configure_logging()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    # Create database tables
-    Base.metadata.create_all(bind=engine)
+    # Application startup logic can go here.
 
     yield
+    # Application shutdown logic can go here.
 
 app = FastAPI(
     title="Admin Dashboard",
@@ -108,9 +111,9 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=settings.SECRET_KEY,
     session_cookie="admin_session",
-    max_age=60 * 60 * 8,
+    max_age=settings.SESSION_MAX_AGE,
     same_site="lax",
-    https_only=False,  # Development only
+    https_only=settings.SESSION_HTTPS_ONLY,  # Development only
 )
 
 # Static files configuration

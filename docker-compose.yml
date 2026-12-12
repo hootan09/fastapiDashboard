@@ -1,0 +1,24 @@
+
+services:
+  web:
+    build: .
+    container_name: fastapi-admin
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${SECRET_KEY}
+      DATABASE_URL: sqlite:////data/admin.db
+      SESSION_MAX_AGE: 28800
+      SESSION_HTTPS_ONLY: "true"
+      LOG_LEVEL: INFO
+
+    volumes:
+      - admin_data:/data
+
+    restart: unless-stopped
+
+volumes:
+  admin_data:

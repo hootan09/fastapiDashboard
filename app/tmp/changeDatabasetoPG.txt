@@ -1,0 +1,9 @@
+to use PostgreSQL later, you can install its driver:
+uv add "psycopg[binary]"
+
+
+Then configure:
+DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/admin_db
+
+
+SQLite is perfectly reasonable for a small, single-server application. PostgreSQL is generally a better choice when you need more concurrent writes, multiple application instances, or easier horizontal scaling.
