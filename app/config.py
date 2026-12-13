@@ -8,6 +8,11 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = Field(min_length=32)
 
+    BRS_API_KEY: str
+    BRS_API_BASE_URL: str = "https://api.brsapi.ir"
+    BRS_REQUEST_INTERVAL: float = 0.3
+    BRS_TIMEOUT: float = 30.0
+
     DATABASE_URL: str = "sqlite:///./admin.db"
 
     SESSION_MAX_AGE: int = 60 * 60 * 8
