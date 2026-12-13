@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Depends
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
@@ -8,18 +8,17 @@ from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
-from app.database import engine, Base
-from app.models.user import User
 from app.routes import auth
-from app.security.auth import require_user
 
-from app.routes import auth, dashboard, users
+from app.routes import auth, dashboard, users, stocks
 
-from fastapi import Request, HTTPException
+from fastapi import Request
 from fastapi.responses import HTMLResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fastapi.responses import HTMLResponse, RedirectResponse
+
+from app.integrations.brsapi.client import BrsApiClient
 
 from app.logging_config import configure_logging
 configure_logging()
@@ -28,9 +27,12 @@ configure_logging()
 async def lifespan(app: FastAPI):
 
     # Application startup logic can go here.
-
+    # Create the client when the application starts
+    app.state.brs_client = BrsApiClient()
     yield
     # Application shutdown logic can go here.
+    await app.state.brs_client.close()
+
 
 app = FastAPI(
     title="Admin Dashboard",
@@ -130,6 +132,7 @@ templates = Jinja2Templates(directory="app/templates")
 app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(users.router)
+app.include_router(stocks.router)
 
 @app.get("/")
 def home():

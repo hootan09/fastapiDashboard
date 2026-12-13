@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}
+Stock Market | Admin Panel
+{% endblock %}
+
+{% block content %}
+
+<div class="space-y-6">
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">
+                Stock Market
+            </h1>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Market symbols and trading information
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+
+            <span class="text-sm text-gray-500">
+                Total: {{ "{:,}".format(total) }} symbols
+            </span>
+
+            <form action="/stocks/sync" method="POST">
+                <button
+                    type="submit"
+                    class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
+                >
+                    ↻ Sync Stocks
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- Search -->
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+
+        <form action="/stocks/" method="GET" class="flex flex-col sm:flex-row gap-3">
+
+            <input
+                type="text"
+                name="search"
+                value="{{ search }}"
+                placeholder="Search by symbol, company name or ISIN..."
+                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+
+            <button
+                type="submit"
+                class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+            >
+                Search
+            </button>
+
+            {% if search %}
+                <a
+                    href="/stocks/"
+                    class="px-6 py-3 text-center bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                >
+                    Clear
+                </a>
+            {% endif %}
+
+        </form>
+
+    </section>
+
+
+    <!-- Stocks Table -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+
+        <div class="overflow-x-auto">
+
+            <table class="w-full text-sm text-left">
+
+                <thead class="bg-gray-50 text-gray-600">
+
+                    <tr>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Symbol
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Name
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Last Price
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Closing Price
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Change %
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Volume
+                        </th>
+
+                        <th class="px-6 py-4 font-semibold whitespace-nowrap">
+                            Actions
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody class="divide-y divide-gray-100">
+
+                    {% for stock in stocks %}
+
+                    <tr class="hover:bg-gray-50">
+
+                        <!-- Symbol -->
+                        <td class="px-6 py-4 font-bold text-gray-800 whitespace-nowrap">
+                            {{ stock.l18 }}
+                        </td>
+
+
+                        <!-- Name -->
+                        <td class="px-6 py-4 text-gray-600">
+                            {{ stock.l30 or "-" }}
+                        </td>
+
+
+                        <!-- Last Price -->
+                        <td class="px-6 py-4 font-medium whitespace-nowrap">
+                            {{ "{:,}".format(stock.pl) if stock.pl is not none else "-" }}
+                        </td>
+
+
+                        <!-- Closing Price -->
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            {{ "{:,}".format(stock.pc) if stock.pc is not none else "-" }}
+                        </td>
+
+
+                        <!-- Change Percentage -->
+                        <td class="px-6 py-4 whitespace-nowrap">
+
+                            {% if stock.pcp is not none %}
+
+                                <span class="
+                                    font-semibold
+                                    {% if stock.pcp > 0 %}
+                                        text-green-600
+                                    {% elif stock.pcp < 0 %}
+                                        text-red-600
+                                    {% else %}
+                                        text-gray-500
+                                    {% endif %}
+                                ">
+                                    {{ "%.2f"|format(stock.pcp) }}%
+                                </span>
+
+                            {% else %}
+
+                                -
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- Volume -->
+                        <td class="px-6 py-4 text-gray-600 whitespace-nowrap">
+                            {{ "{:,}".format(stock.tvol) if stock.tvol is not none else "-" }}
+                        </td>
+
+
+                        <!-- Actions -->
+                        <td class="px-6 py-4 whitespace-nowrap">
+
+                            <a
+                                href="/stocks/api/{{ stock.brs_id }}"
+                                target="_blank"
+                                class="text-indigo-600 hover:text-indigo-800 font-medium"
+                            >
+                                View JSON
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+
+                            No stock symbols found.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-gray-100">
+
+            <p class="text-sm text-gray-500">
+                Page {{ page }} of {{ total_pages }}
+                ({{ total }} symbols)
+            </p>
+
+            <div class="flex items-center gap-2">
+
+                {% if page > 1 %}
+                    <a
+                        href="/stocks/?page={{ page - 1 }}&search={{ search | urlencode }}"
+                        class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                    >
+                        ← Previous
+                    </a>
+                {% endif %}
+
+
+                {% if page < total_pages %}
+                    <a
+                        href="/stocks/?page={{ page + 1 }}&search={{ search | urlencode }}"
+                        class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+                    >
+                        Next →
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
