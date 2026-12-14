@@ -1,0 +1,398 @@
+```html
+{% extends "base.html" %}
+
+{% block title %}
+{{ stock.l18 or "Stock Details" }} | Admin Panel
+{% endblock %}
+
+
+{# ==========================================
+   MACROS
+========================================== #}
+
+{% macro metric(label, field) %}
+{% set value = stock | attr(field) %}
+
+{% set color = "text-gray-800" %}
+
+{% if value is not none and value is not undefined %}
+    {% if field in ["plp", "pcp", "plc", "pcc"] %}
+        {% set number = value | string | replace("%", "") | replace(",", "") | float %}
+
+        {% if number > 0 %}
+            {% set color = "text-green-600" %}
+        {% elif number < 0 %}
+            {% set color = "text-red-600" %}
+        {% endif %}
+    {% endif %}
+{% endif %}
+
+<div class="flex items-center justify-between gap-2 py-2 px-3
+            border-b border-gray-100 min-w-0">
+
+    <span class="text-xs text-gray-500 whitespace-nowrap">
+        {{ label }}
+    </span>
+
+    <span class="text-sm font-semibold {{ color }} text-left break-all"
+          dir="ltr">
+        {{ value if value is not none and value is not undefined else "-" }}
+    </span>
+
+</div>
+{% endmacro %}
+
+
+
+{% macro section(title, subtitle="") %}
+<div class="flex items-center justify-between px-4 py-3
+            bg-gray-50 border-b border-gray-200">
+
+    <h3 class="text-sm font-bold text-gray-800">
+        {{ title }}
+    </h3>
+
+    {% if subtitle %}
+    <span class="text-xs text-gray-400">
+        {{ subtitle }}
+    </span>
+    {% endif %}
+
+</div>
+{% endmacro %}
+
+
+{% macro level_value(field, index) %}
+    {% set value = stock | attr(field) %}
+
+    {% if value is undefined or value is none %}
+        -
+    {% elif value is sequence and value is not string %}
+        {{ value[index] if value|length > index else "-" }}
+    {% else %}
+        {% if index == 0 %}
+            {{ value }}
+        {% else %}
+            -
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+
+{# ==========================================
+   CONTENT
+========================================== #}
+
+{% block content %}
+
+<div class="max-w-6xl mx-auto space-y-3">
+
+    <!-- Breadcrumb -->
+    <div>
+        <a href="/stocks"
+           class="text-sm text-indigo-600 hover:text-indigo-800">
+            ← Back to Stocks
+        </a>
+    </div>
+
+
+    <!-- Stock Header -->
+    <section class="bg-slate-900 rounded-lg shadow-sm px-4 py-3">
+
+        <div class="flex flex-col sm:flex-row sm:items-center
+                    sm:justify-between gap-3">
+
+            <div class="flex items-center gap-3">
+
+                <div class="w-12 h-12 rounded-lg bg-indigo-500
+                            flex items-center justify-center
+                            text-white text-xl font-bold">
+
+                    {{ (stock.l18 or "?")[0] | upper }}
+
+                </div>
+
+                <div>
+
+                    <h1 class="text-lg font-bold text-white">
+                        {{ stock.l18 or "-" }}
+                    </h1>
+
+                    <p class="text-xs text-slate-300 mt-1">
+                        {{ stock.l30 or "-" }}
+                    </p>
+
+                    <p class="text-xs text-slate-400 mt-1">
+                        ISIN: {{ stock.isin or "-" }}
+                        <span class="mx-1">|</span>
+                        BRS ID: {{ stock.brs_id }}
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="flex gap-2">
+
+                <a href="/stocks/api/{{ stock.brs_id }}"
+                   target="_blank"
+                   class="text-xs bg-indigo-500 hover:bg-indigo-600
+                          text-white px-3 py-2 rounded-md">
+
+                    View JSON
+
+                </a>
+
+                <a href="/stocks"
+                   class="text-xs bg-slate-700 hover:bg-slate-600
+                          text-white px-3 py-2 rounded-md">
+
+                    Back
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         1. PRICE INFORMATION
+    ====================================== -->
+
+    <section class="bg-white border border-gray-200
+                    rounded-lg overflow-hidden shadow-sm">
+
+        {{ section("اطلاعات قیمت", "Price Information") }}
+
+        <div class="grid grid-cols-2 md:grid-cols-4
+                    divide-x divide-gray-100">
+
+            <div>
+                {{ metric("آخرین قیمت", "pl") }}
+                {{ metric("اولین قیمت", "pf") }}
+                {{ metric("قیمت پایانی", "pc") }}
+            </div>
+
+            <div>
+                {{ metric("قیمت دیروز", "py") }}
+                {{ metric("حداقل مجاز", "pmin") }}
+                {{ metric("حداکثر مجاز", "pmax") }}
+            </div>
+
+            <div>
+                {{ metric("حداقل روز", "tmin") }}
+                {{ metric("حداکثر روز", "tmax") }}
+                {{ metric("EPS", "eps") }}
+            </div>
+
+            <div>
+                {{ metric("P/E", "pe") }}
+                {{ metric("تغییر قیمت", "plc") }}
+                {{ metric("درصد تغییر", "plp") }}
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         2. TRANSACTIONS
+    ====================================== -->
+
+    <section class="bg-white border border-gray-200
+                    rounded-lg overflow-hidden shadow-sm">
+
+        {{ section("اطلاعات معاملات", "Transactions") }}
+
+        <div class="grid grid-cols-2 md:grid-cols-4
+                    divide-x divide-gray-100">
+
+            <div>
+                {{ metric("تعداد معاملات", "tno") }}
+                {{ metric("حجم معاملات", "tvol") }}
+            </div>
+
+            <div>
+                {{ metric("ارزش معاملات", "tval") }}
+                {{ metric("ارزش بازار", "mv") }}
+            </div>
+
+            <div>
+                {{ metric("تعداد سهام", "z") }}
+                {{ metric("حجم مبنا", "bvol") }}
+            </div>
+
+            <div>
+                {{ metric("میانگین حجم ماه", "v") }}
+                {{ metric("زمان آخرین اطلاعات", "time") }}
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         3. REAL / LEGAL
+    ====================================== -->
+
+    <section class="bg-white border border-gray-200
+                    rounded-lg overflow-hidden shadow-sm">
+
+        {{ section("خرید و فروش حقیقی و حقوقی", "Real / Legal") }}
+
+        <div class="grid grid-cols-1 md:grid-cols-2">
+
+            <!-- BUY -->
+            <div class="border-b md:border-b-0
+                        md:border-r border-gray-200">
+
+                <div class="bg-green-50 text-green-700
+                            text-xs font-bold px-4 py-2">
+
+                    خرید (Buy)
+
+                </div>
+
+                {{ metric("حجم خرید حقیقی", "Buy_I_Volume") }}
+                {{ metric("حجم خرید حقوقی", "Buy_N_Volume") }}
+                {{ metric("تعداد خریدار حقیقی", "Buy_CountI") }}
+                {{ metric("تعداد خریدار حقوقی", "Buy_CountN") }}
+
+            </div>
+
+
+            <!-- SELL -->
+            <div>
+
+                <div class="bg-red-50 text-red-700
+                            text-xs font-bold px-4 py-2">
+
+                    فروش (Sell)
+
+                </div>
+
+                {{ metric("حجم فروش حقیقی", "Sell_I_Volume") }}
+                {{ metric("حجم فروش حقوقی", "Sell_N_Volume") }}
+                {{ metric("تعداد فروشنده حقیقی", "Sell_CountI") }}
+                {{ metric("تعداد فروشنده حقوقی", "Sell_CountN") }}
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         4. SUPPLY & DEMAND
+    ====================================== -->
+
+    <section class="bg-white border border-gray-200
+                    rounded-lg overflow-hidden shadow-sm">
+
+        {{ section("عرضه و تقاضا", "Supply & Demand") }}
+
+        <div class="overflow-x-auto">
+
+            <table class="w-full text-xs text-center">
+
+                <thead class="bg-gray-50 text-gray-600">
+
+                    <tr>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            تعداد فروش
+                        </th>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            حجم فروش
+                        </th>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            قیمت فروش
+                        </th>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            قیمت خرید
+                        </th>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            حجم خرید
+                        </th>
+
+                        <th class="px-3 py-2 whitespace-nowrap">
+                            تعداد خرید
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for i in range(5) %}
+
+                    <tr class="border-t border-gray-100
+                               hover:bg-gray-50">
+
+                        <td class="px-3 py-2">
+                            {{ level_value("zo", i) }}
+                        </td>
+
+                        <td class="px-3 py-2">
+                            {{ level_value("qo", i) }}
+                        </td>
+
+                        <td class="px-3 py-2 font-semibold text-red-600">
+                            {{ level_value("po", i) }}
+                        </td>
+
+                        <td class="px-3 py-2 font-semibold text-green-600">
+                            {{ level_value("pd", i) }}
+                        </td>
+
+                        <td class="px-3 py-2">
+                            {{ level_value("qd", i) }}
+                        </td>
+
+                        <td class="px-3 py-2">
+                            {{ level_value("zd", i) }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- Footer -->
+    <div class="flex justify-between items-center
+                text-xs text-gray-400 py-2">
+
+        <span>
+            BRS ID: {{ stock.brs_id }}
+        </span>
+
+        <span>
+            TSETMC Stock Information
+        </span>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+```

@@ -28,10 +28,8 @@ Stock Market | Admin Panel
             </span>
 
             <form action="/stocks/sync" method="POST">
-                <button
-                    type="submit"
-                    class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm font-medium"
-                >
+                <button type="submit"
+                    class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition text-sm font-medium">
                     ↻ Sync Stocks
                 </button>
             </form>
@@ -46,28 +44,19 @@ Stock Market | Admin Panel
 
         <form action="/stocks/" method="GET" class="flex flex-col sm:flex-row gap-3">
 
-            <input
-                type="text"
-                name="search"
-                value="{{ search }}"
+            <input type="text" name="search" value="{{ search }}"
                 placeholder="Search by symbol, company name or ISIN..."
-                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            >
+                class="flex-1 px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
 
-            <button
-                type="submit"
-                class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
-            >
+            <button type="submit" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
                 Search
             </button>
 
             {% if search %}
-                <a
-                    href="/stocks/"
-                    class="px-6 py-3 text-center bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
-                >
-                    Clear
-                </a>
+            <a href="/stocks/"
+                class="px-6 py-3 text-center bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                Clear
+            </a>
             {% endif %}
 
         </form>
@@ -154,7 +143,7 @@ Stock Market | Admin Panel
 
                             {% if stock.pcp is not none %}
 
-                                <span class="
+                            <span class="
                                     font-semibold
                                     {% if stock.pcp > 0 %}
                                         text-green-600
@@ -164,12 +153,12 @@ Stock Market | Admin Panel
                                         text-gray-500
                                     {% endif %}
                                 ">
-                                    {{ "%.2f"|format(stock.pcp) }}%
-                                </span>
+                                {{ "%.2f"|format(stock.pcp) }}%
+                            </span>
 
                             {% else %}
 
-                                -
+                            -
 
                             {% endif %}
 
@@ -185,13 +174,23 @@ Stock Market | Admin Panel
                         <!-- Actions -->
                         <td class="px-6 py-4 whitespace-nowrap">
 
-                            <a
-                                href="/stocks/api/{{ stock.brs_id }}"
-                                target="_blank"
-                                class="text-indigo-600 hover:text-indigo-800 font-medium"
-                            >
-                                View JSON
-                            </a>
+                            <div class="flex items-center gap-3">
+
+                                <!-- View Details -->
+                                <a href="/stocks/detail/{{ stock.brs_id }}"
+                                    class="text-indigo-600 hover:text-indigo-800 font-medium">
+                                    View
+                                </a>
+
+                                <span class="text-gray-300">|</span>
+
+                                <!-- View JSON -->
+                                <a href="/stocks/api/{{ stock.brs_id }}" target="_blank"
+                                    class="text-gray-600 hover:text-gray-900 font-medium">
+                                    View JSON
+                                </a>
+
+                            </div>
 
                         </td>
 
@@ -231,23 +230,18 @@ Stock Market | Admin Panel
             <div class="flex items-center gap-2">
 
                 {% if page > 1 %}
-                    <a
-                        href="/stocks/?page={{ page - 1 }}&search={{ search | urlencode }}"
-                        class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
-                    >
-                        ← Previous
-                    </a>
+                <a href="/stocks/?page={{ page - 1 }}&search={{ search | urlencode }}"
+                    class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    ← Previous
+                </a>
                 {% endif %}
 
 
-                {% if page < total_pages %}
-                    <a
-                        href="/stocks/?page={{ page + 1 }}&search={{ search | urlencode }}"
-                        class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
-                    >
-                        Next →
+                {% if page < total_pages %} <a href="/stocks/?page={{ page + 1 }}&search={{ search | urlencode }}"
+                    class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    Next →
                     </a>
-                {% endif %}
+                    {% endif %}
 
             </div>
 

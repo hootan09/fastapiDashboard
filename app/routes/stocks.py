@@ -15,8 +15,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.stock import StockData
 from app.integrations.brsapi.client import BrsApiClient ,BrsApiError
-
-
+from app.models.user import User
+from app.security.auth import require_user, require_admin
+from fastapi.responses import RedirectResponse
 
 router = APIRouter(
     prefix="/stocks",
@@ -40,15 +41,14 @@ def get_brs_client(request: Request) -> BrsApiClient:
 # --------------------------------------------------
 # HTML Pages
 # --------------------------------------------------
-
 @router.get("/")
 def stocks_page(
     request: Request,
+    current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
     page: int = Query(default=1, ge=1),
     search: str | None = None,
 ):
-
     per_page = 50
     offset = (page - 1) * per_page
 
@@ -61,15 +61,9 @@ def stocks_page(
             | StockData.isin.contains(search)
         )
 
-    # Total count
-    count_query = select(func.count()).select_from(
-        query.subquery()
-    )
+    count_query = select(func.count()).select_from(query.subquery())
+    total = db.execute(count_query).scalar_one()
 
-    total_result = db.execute(count_query)
-    total = total_result.scalar_one()
-
-    # Get stocks
     query = (
         query
         .order_by(StockData.l18)
@@ -77,21 +71,27 @@ def stocks_page(
         .limit(per_page)
     )
 
-    result = db.execute(query)
+    stocks = db.execute(query).scalars().all()
 
-    stocks = result.scalars().all()
+    # Get flash messages
+    success = request.session.pop("success", None)
+    error = request.session.pop("error", None)
 
     return templates.TemplateResponse(
         request=request,
-        name="stocks/index.html",
+        name="stocks/list.html",
         context={
+            "page_title": "Stocks",
             "active_page": "stocks",
+            "user": current_user,
             "stocks": stocks,
             "page": page,
             "per_page": per_page,
             "total": total,
             "total_pages": (total + per_page - 1) // per_page,
             "search": search or "",
+            "success": success,
+            "error": error,
         },
     )
 
@@ -102,6 +102,7 @@ def stocks_page(
 
 @router.get("/api")
 def get_stocks(
+    current_user: User = Depends(require_user),
     db: Session = Depends(get_db),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
@@ -121,6 +122,7 @@ def get_stocks(
 def get_stock(
     brs_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_user),
 ):
 
     result = db.execute(
@@ -143,35 +145,27 @@ def get_stock(
 # --------------------------------------------------
 # Sync from BrsApi
 # --------------------------------------------------
-
-
 @router.post("/sync")
 async def sync_stocks(
+    request: Request,
     db: Session = Depends(get_db),
     client: BrsApiClient = Depends(get_brs_client),
+    current_user: User = Depends(require_admin),
 ):
     BATCH_SIZE = 25
 
     try:
-        # 1. Fetch stock data from BrsApi asynchronously
         stocks = await client.get_all_symbols()
 
         if not stocks:
-            return {
-                "success": True,
-                "received": 0,
-                "saved": 0,
-                "message": "No stock data received.",
-            }
+            request.session["success"] = "No stock data received."
+            return RedirectResponse("/stocks", status_code=303)
 
-        # 2. Get allowed database columns
         allowed_columns = {
             column.name
             for column in StockData.__table__.columns
         }
 
-        # 3. Prepare and validate records
-        # Using a dictionary also removes duplicate brs_id values.
         unique_rows = {}
 
         for stock in stocks:
@@ -189,9 +183,7 @@ async def sync_stocks(
             except (TypeError, ValueError):
                 continue
 
-            row = {
-                "brs_id": brs_id,
-            }
+            row = {"brs_id": brs_id}
 
             for key, value in stock.items():
                 if key in allowed_columns and key not in ("id", "brs_id"):
@@ -202,21 +194,15 @@ async def sync_stocks(
         rows = list(unique_rows.values())
 
         if not rows:
-            return {
-                "success": True,
-                "received": len(stocks),
-                "saved": 0,
-                "message": "No valid stock records found.",
-            }
+            request.session["success"] = "No valid stock records found."
+            return RedirectResponse("/stocks", status_code=303)
 
-        # 4. Prepare columns to update on conflict
         update_column_names = [
             column.name
             for column in StockData.__table__.columns
             if column.name not in ("id", "brs_id")
         ]
 
-        # 5. Insert/update records in batches
         saved = 0
 
         for start in range(0, len(rows), BATCH_SIZE):
@@ -225,8 +211,8 @@ async def sync_stocks(
             statement = insert(StockData).values(batch)
 
             update_columns = {
-                column_name: getattr(statement.excluded, column_name)
-                for column_name in update_column_names
+                name: getattr(statement.excluded, name)
+                for name in update_column_names
             }
 
             statement = statement.on_conflict_do_update(
@@ -235,28 +221,53 @@ async def sync_stocks(
             )
 
             db.execute(statement)
-
             saved += len(batch)
 
-        # 6. Commit all batches in one transaction
         db.commit()
 
-        return {
-            "success": True,
-            "received": len(stocks),
-            "valid": len(rows),
-            "saved": saved,
-            "message": "Stocks synchronized successfully.",
-        }
+        request.session["success"] = (
+            f"Stocks synchronized successfully! "
+            f"Received: {len(stocks)}, "
+            f"Valid: {len(rows)}, "
+            f"Saved: {saved}."
+        )
 
     except BrsApiError as exc:
         db.rollback()
-
-        raise HTTPException(
-            status_code=502,
-            detail=str(exc),
-        )
+        request.session["error"] = str(exc)
 
     except Exception:
         db.rollback()
-        raise
+        request.session["error"] = "An unexpected error occurred."
+
+    return RedirectResponse("/stocks", status_code=303)
+
+@router.get("/detail/{brs_id}")
+def stock_details(
+    request: Request,
+    brs_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_user),
+):
+    stock = db.execute(
+        select(StockData).where(
+            StockData.brs_id == brs_id
+        )
+    ).scalar_one_or_none()
+
+    if not stock:
+        raise HTTPException(
+            status_code=404,
+            detail="Stock not found",
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="stocks/detail.html",
+        context={
+            "page_title": f"Stock Details - {stock.l18}",
+            "active_page": "stocks",
+            "user": current_user,
+            "stock": stock,
+        },
+    )
